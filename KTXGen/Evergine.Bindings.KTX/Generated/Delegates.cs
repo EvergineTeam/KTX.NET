@@ -66,6 +66,12 @@ namespace Evergine.Bindings.KTX
 	public unsafe delegate byte PFNKTEXNEEDSTRANSCODING(
 		 ktxTexture* This);
 
+	public unsafe delegate byte PFNKTEXISTRANSCODABLE(
+		 ktxTexture* This);
+
+	public unsafe delegate byte PFNKTEXISHDR(
+		 ktxTexture* This);
+
 	public unsafe delegate ktx_error_code_e PFNKTEXSETIMAGEFROMMEMORY(
 		 ktxTexture* This,
 		 UInt32 level,

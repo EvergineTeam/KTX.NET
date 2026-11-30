@@ -23,6 +23,8 @@ namespace Evergine.Bindings.KTX
 		public IntPtr IterateLevels;
 		public IntPtr IterateLoadLevelFaces;
 		public IntPtr NeedsTranscoding;
+		public IntPtr IsTranscodable;
+		public IntPtr IsHDR;
 		public IntPtr LoadImageData;
 		public IntPtr SetImageFromMemory;
 		public IntPtr SetImageFromStdioStream;

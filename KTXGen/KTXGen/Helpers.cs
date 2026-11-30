@@ -47,6 +47,8 @@ namespace KTXGen
             { "ktxTextureCreateFlags", "UInt32" },
             { "ktx_transcode_flags", "UInt32" },
             { "ktx_pack_uastc_flags", "UInt32" },
+            { "ktx_basis_codec", "UInt32" },
+            { "ktx_pack_astc_quality_levels", "UInt32" },
 
             { "ktxHashListEntry", "ktxHashListEntry" },
             { "ktxHashList", "ktxHashList" },

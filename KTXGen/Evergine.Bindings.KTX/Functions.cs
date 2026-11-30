@@ -89,6 +89,22 @@ namespace Evergine.Bindings.KTX
                 return ktxTexture2_NeedsTranscoding((ktxTexture2*)texture) != 0;
         }
 
+        public static bool ktxTexture_IsTranscodable(ktxTexture* texture)
+        {
+            if (texture->classId == class_id.ktxTexture1_c)
+                return ktxTexture1_IsTranscodable((ktxTexture1*)texture) != 0;
+            else
+                return ktxTexture2_IsTranscodable((ktxTexture2*)texture) != 0;
+        }
+
+        public static bool ktxTexture_IsHDR(ktxTexture* texture)
+        {
+            if (texture->classId == class_id.ktxTexture1_c)
+                return ktxTexture1_IsHDR((ktxTexture1*)texture) != 0;
+            else
+                return ktxTexture2_IsHDR((ktxTexture2*)texture) != 0;
+        }
+
         public static ktx_error_code_e ktxTexture_LoadImageData(ktxTexture* texture, byte* buffer, UIntPtr bufferSize)
         {
             if (texture->classId == class_id.ktxTexture1_c)
