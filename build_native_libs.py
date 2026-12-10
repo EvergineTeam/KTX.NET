@@ -15,6 +15,11 @@ archTransltionStr = {"Win32":"x86", "x64":"x64", "ARM":"arm", "ARM64":"arm64"}
 def rel_path(path):
     return abspath(os.path.join(os.path.dirname(__file__), path))
 
+def built_lib_path(compilePath, fileName):
+    # libktx 5 places its libraries under lib/, earlier versions at the root of the build folder.
+    path = os.path.join(compilePath, "lib", fileName)
+    return path if os.path.exists(path) else os.path.join(compilePath, fileName)
+
 codePath = rel_path("KTX-Software")
 runtimesRelPath = "KTXGen/Evergine.Bindings.KTX/runtimes"
 outputRelPath = runtimesRelPath
@@ -150,6 +155,8 @@ def build_wasm(EmscriptenSDKPath):
         f"-DCMAKE_TOOLCHAIN_FILE={toolchainFile}",
         f"-DCMAKE_CROSSCOMPILING_EMULATOR={crosscompilingEmulator}",
         "-DBUILD_TESTING=OFF",
+        "-DKTX_FEATURE_JS=OFF",
+        "-DKTX_FEATURE_TESTS=OFF",
     ]
     if ninjaExePath:
         ninjaExePath_absolute = abspath(ninjaExePath)
@@ -164,7 +171,7 @@ def build_wasm(EmscriptenSDKPath):
     if result.returncode != 0:
         return
     
-    srcPath = abspath(os.path.join(compilePath, "libktx.a"))
+    srcPath = abspath(built_lib_path(compilePath, "libktx.a"))
     dstPath = rel_path(f"{outputRelPath}/browser-wasm/native/ktx.a")
     os.makedirs(os.path.dirname(dstPath), exist_ok=True)
     shutil.copy2(srcPath, dstPath)
@@ -188,6 +195,9 @@ def build_android(AndroidNDKPath, abi, abiFolder):
         "-DANDROID_PLATFORM=android-28",
         "-DANDROID_STL=c++_static",
         "-DBUILD_TESTING=OFF",
+        "-DKTX_FEATURE_TESTS=OFF",
+        # astcenc builds with -Werror, and clang for armeabi-v7a warns that it does not support its floating point options.
+        "-DASTCENC_WERROR=OFF",
     ]
     if ninjaExePath:
         ninjaExePath_absolute = abspath(ninjaExePath)
@@ -202,16 +212,17 @@ def build_android(AndroidNDKPath, abi, abiFolder):
     if result.returncode != 0:
         return
 
+    builtLib = built_lib_path(compilePath, "libktx.so")
     llvm_strip = abspath(os.path.join(AndroidNDKPath, "toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-strip"))
     strip_cmd = [
         llvm_strip,
-        "-s", os.path.join(compilePath, "libktx.so")
+        "-s", builtLib
     ]
     result = subprocess.run(strip_cmd)
     if result.returncode != 0:
         return
     
-    srcPath = abspath(os.path.join(compilePath, "libktx.so"))
+    srcPath = abspath(builtLib)
     dstPath = rel_path(f"{outputRelPath}/android-{abiFolder}/native/ktx.so")
     os.makedirs(os.path.dirname(dstPath), exist_ok=True)
     shutil.copy2(srcPath, dstPath)
