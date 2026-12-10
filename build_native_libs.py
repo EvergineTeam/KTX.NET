@@ -15,6 +15,11 @@ archTransltionStr = {"Win32":"x86", "x64":"x64", "ARM":"arm", "ARM64":"arm64"}
 def rel_path(path):
     return abspath(os.path.join(os.path.dirname(__file__), path))
 
+def built_lib_path(compilePath, fileName):
+    # libktx 5 places its libraries under lib/, earlier versions at the root of the build folder.
+    path = os.path.join(compilePath, "lib", fileName)
+    return path if os.path.exists(path) else os.path.join(compilePath, fileName)
+
 codePath = rel_path("KTX-Software")
 runtimesRelPath = "KTXGen/Evergine.Bindings.KTX/runtimes"
 outputRelPath = runtimesRelPath
@@ -32,12 +37,12 @@ def build_windows(arch):
     ]
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     build_cmd = ["cmake", "--build", compilePath, "--config", "Release",]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     archStr = archTransltionStr[arch]
 
@@ -57,15 +62,18 @@ def build_mac():
         "-B", compilePath,
         "-DCMAKE_BUILD_TYPE=Release",
         "-DBUILD_TESTING=OFF",
+        "-DKTX_FEATURE_TESTS=OFF",
+        # libktx 5 defaults to macOS 13.3 only because its unit tests use std::filesystem. 12.0 is the minimum of .NET 10.
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0",
     ]
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
-    
+        sys.exit(result.returncode)
+
     build_cmd = ["cmake", "--build", compilePath, ]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     srcPath = os.path.join(compilePath, "Release/libktx.dylib")
     dstPath = f"{outputRelPath}/osx-{arch}/native/ktx.dylib"
@@ -84,7 +92,7 @@ def build_ios_arm64(ios_platform):
     }[ios_platform]
     if not ios_platform in ios_platforms.keys():
         print(f"Invalid iOS platform({ios_platform}). Valid values are {ios_platforms.keys()}")
-        return
+        sys.exit(1)
     runtimesFolderName = ios_platforms[ios_platform]
 
     print(f"Building for {runtimesFolderName} ...\n")
@@ -113,15 +121,18 @@ def build_ios_arm64(ios_platform):
     print(cmake_cmd)
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     build_cmd = ["cmake", "--build", compilePath, "--config", "Release"]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     # copy to OUT folder
-    srcPath = os.path.join(compilePath, build_output_folder, "libktx.a")
+    # libktx 5 builds the static library as ktx.framework/ktx under lib/, earlier versions as libktx.a.
+    srcPath = os.path.join(compilePath, "lib", build_output_folder, "ktx.framework", "ktx")
+    if not os.path.exists(srcPath):
+        srcPath = os.path.join(compilePath, build_output_folder, "libktx.a")
     dstPath = rel_path(f"{outputRelPath}/{runtimesFolderName}/native/ktx.a")
     os.makedirs(os.path.dirname(dstPath), exist_ok=True)
     shutil.copy2(srcPath, dstPath)
@@ -147,6 +158,14 @@ def build_wasm(EmscriptenSDKPath):
         f"-DCMAKE_TOOLCHAIN_FILE={toolchainFile}",
         f"-DCMAKE_CROSSCOMPILING_EMULATOR={crosscompilingEmulator}",
         "-DBUILD_TESTING=OFF",
+        "-DKTX_FEATURE_JS=OFF",
+        "-DKTX_FEATURE_TESTS=OFF",
+        # The Basis Universal JPEG reader uses setjmp. .NET 10 links browser-wasm apps with WebAssembly exception
+        # handling, and with it the WebAssembly setjmp, so the library must use the same one.
+        "-DCMAKE_C_FLAGS=-sSUPPORT_LONGJMP=wasm",
+        "-DCMAKE_CXX_FLAGS=-sSUPPORT_LONGJMP=wasm",
+        # As on Android: astcenc builds with -Werror, and this clang warns that it does not support its floating point options.
+        "-DASTCENC_WERROR=OFF",
     ]
     if ninjaExePath:
         ninjaExePath_absolute = abspath(ninjaExePath)
@@ -154,14 +173,14 @@ def build_wasm(EmscriptenSDKPath):
         
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     build_cmd = ["cmake", "--build", compilePath]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
-    srcPath = abspath(os.path.join(compilePath, "libktx.a"))
+    srcPath = abspath(built_lib_path(compilePath, "libktx.a"))
     dstPath = rel_path(f"{outputRelPath}/browser-wasm/native/ktx.a")
     os.makedirs(os.path.dirname(dstPath), exist_ok=True)
     shutil.copy2(srcPath, dstPath)
@@ -185,6 +204,9 @@ def build_android(AndroidNDKPath, abi, abiFolder):
         "-DANDROID_PLATFORM=android-28",
         "-DANDROID_STL=c++_static",
         "-DBUILD_TESTING=OFF",
+        "-DKTX_FEATURE_TESTS=OFF",
+        # astcenc builds with -Werror, and clang for armeabi-v7a warns that it does not support its floating point options.
+        "-DASTCENC_WERROR=OFF",
     ]
     if ninjaExePath:
         ninjaExePath_absolute = abspath(ninjaExePath)
@@ -192,23 +214,24 @@ def build_android(AndroidNDKPath, abi, abiFolder):
 
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     build_cmd = ["cmake", "--build", compilePath]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
+    builtLib = built_lib_path(compilePath, "libktx.so")
     llvm_strip = abspath(os.path.join(AndroidNDKPath, "toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-strip"))
     strip_cmd = [
         llvm_strip,
-        "-s", os.path.join(compilePath, "libktx.so")
+        "-s", builtLib
     ]
     result = subprocess.run(strip_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
-    srcPath = abspath(os.path.join(compilePath, "libktx.so"))
+    srcPath = abspath(builtLib)
     dstPath = rel_path(f"{outputRelPath}/android-{abiFolder}/native/ktx.so")
     os.makedirs(os.path.dirname(dstPath), exist_ok=True)
     shutil.copy2(srcPath, dstPath)
@@ -234,12 +257,12 @@ def build_linux(arch):
 
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     build_cmd = ["cmake", "--build", compilePath, "--config", "Release",]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     archStr = archTransltionStr[arch]
 
@@ -263,7 +286,6 @@ outputRelPath = args.output_path if args.output_path else outputRelPath
 
 if os.name == 'nt':
     if args.windows:
-        build_windows("Win32")
         build_windows("x64")
 elif platform.system() == 'Darwin':
     build_mac()
@@ -289,5 +311,4 @@ if args.android_ndk:
         os.environ["PATH"] = f"{java_path};{os.environ['PATH']}"
     build_android(args.android_ndk, "arm64-v8a", "arm64")
     build_android(args.android_ndk, "armeabi-v7a", "arm")
-    build_android(args.android_ndk, "x86", "x86")
     build_android(args.android_ndk, "x86_64", "x64")

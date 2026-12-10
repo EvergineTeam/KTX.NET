@@ -515,9 +515,24 @@ namespace Evergine.Bindings.KTX
 		KHR_DF_MODEL_PVRTC2 = 165,
 
 		/// <summary>
-		/// PowerVR Texture Compression 
+		/// UASTC for BASIS supercompression 
 		/// </summary>
 		KHR_DF_MODEL_UASTC = 166,
+
+		/// <summary>
+		/// UASTC for BASIS supercompression 
+		/// </summary>
+		KHR_DF_MODEL_UASTC_LDR_4x4 = 166,
+
+		/// <summary>
+		/// UASTC for BASIS supercompression 
+		/// </summary>
+		KHR_DF_MODEL_UASTC_HDR_4x4 = 167,
+
+		/// <summary>
+		/// UASTC for BASIS supercompression 
+		/// </summary>
+		KHR_DF_MODEL_UASTC_HDR_6x6 = 168,
 
 		/// <summary>
 		/// Proprietary formats (ATITC, etc.) should follow 
@@ -1304,6 +1319,16 @@ namespace Evergine.Bindings.KTX
 		KHR_DF_CHANNEL_ASTC_DATA = 0,
 
 		/// <summary>
+		/// MODEL_ASTC 
+		/// </summary>
+		KHR_DF_CHANNEL_ASTC_RGBA = 0,
+
+		/// <summary>
+		/// MODEL_ASTC 
+		/// </summary>
+		KHR_DF_CHANNEL_ASTC_RGB = 3,
+
+		/// <summary>
 		/// MODEL_ETC1S 
 		/// </summary>
 		KHR_DF_CHANNEL_ETC1S_RGB = 0,
@@ -1367,6 +1392,41 @@ namespace Evergine.Bindings.KTX
 		/// MODEL UASTC 
 		/// </summary>
 		KHR_DF_CHANNEL_UASTC_RG = 6,
+
+		/// <summary>
+		/// MODEL UASTC_LDR_4x4 (alias) 
+		/// </summary>
+		KHR_DF_CHANNEL_UASTC_LDR_4x4_RGB = 0,
+
+		/// <summary>
+		/// MODEL UASTC_LDR_4x4 (alias) 
+		/// </summary>
+		KHR_DF_CHANNEL_UASTC_LDR_4x4_RGBA = 3,
+
+		/// <summary>
+		/// MODEL UASTC_LDR_4x4 (alias) 
+		/// </summary>
+		KHR_DF_CHANNEL_UASTC_LDR_4x4_RRR = 4,
+
+		/// <summary>
+		/// MODEL UASTC_LDR_4x4 (alias) 
+		/// </summary>
+		KHR_DF_CHANNEL_UASTC_LDR_4x4_RRRG = 5,
+
+		/// <summary>
+		/// MODEL UASTC_LDR_4x4 (alias) 
+		/// </summary>
+		KHR_DF_CHANNEL_UASTC_LDR_4x4_RG = 6,
+
+		/// <summary>
+		/// MODEL UASTC_4x4_HDR 
+		/// </summary>
+		KHR_DF_CHANNEL_UASTC_HDR_4x4_RGB = 0,
+
+		/// <summary>
+		/// MODEL UASTC_6x6_HDR 
+		/// </summary>
+		KHR_DF_CHANNEL_UASTC_HDR_6x6_RGB = 0,
 
 		/// <summary>
 		/// Common channel names shared by multiple formats 
@@ -1924,8 +1984,13 @@ namespace Evergine.Bindings.KTX
 		/// ZLIB supercompression. 
 		/// </summary>
 		KTX_SS_ZLIB = 3,
+
+		/// <summary>
+		/// UASTC HDR 6x6 Intermediate supercompression. 
+		/// </summary>
+		KTX_SS_UASTC_HDR_6x6_INTERMEDIATE = 4,
 		KTX_SS_BEGIN_RANGE = 0,
-		KTX_SS_END_RANGE = 3,
+		KTX_SS_END_RANGE = 4,
 		KTX_SS_BEGIN_VENDOR_RANGE = 65536,
 		KTX_SS_END_VENDOR_RANGE = 131071,
 		KTX_SS_BEGIN_RESERVED = 131072,
@@ -2158,6 +2223,21 @@ namespace Evergine.Bindings.KTX
 	/// @
 	/// ~English
 	/// 
+	/// </summary>
+	public enum ktx_basis_codec_e
+	{
+		KTX_BASIS_CODEC_NONE = 0,
+		KTX_BASIS_CODEC_ETC1S = 1,
+		KTX_BASIS_CODEC_UASTC_LDR_4x4 = 2,
+		KTX_BASIS_CODEC_UASTC_HDR_4x4 = 3,
+		KTX_BASIS_CODEC_UASTC_HDR_6x6_INTERMEDIATE = 4,
+	}
+
+	/// <summary>
+	/// 
+	/// @
+	/// ~English
+	/// 
 	/// For BasisU/ETC1S format, 
 	/// and 
 	/// here refer to 2 separate
@@ -2198,6 +2278,7 @@ namespace Evergine.Bindings.KTX
 		/// <summary>
 		/// ASTC (mobile, Intel devices, hopefully all desktop GPU's one day)
 		/// </summary>
+		KTX_TTF_ASTC_LDR_4x4_RGBA = 10,
 		KTX_TTF_ASTC_4x4_RGBA = 10,
 
 		/// <summary>
@@ -2223,6 +2304,13 @@ namespace Evergine.Bindings.KTX
 		/// </summary>
 		KTX_TTF_ETC = 22,
 		KTX_TTF_BC1_OR_3 = 23,
+		KTX_TTF_RGB_HALF = 24,
+		KTX_TTF_RGBA_HALF = 25,
+		KTX_TTF_RGB_9E5 = 26,
+		KTX_TTF_ASTC_HDR_4x4_RGBA = 29,
+		KTX_TTF_ASTC_HDR_6x6_RGBA = 30,
+		KTX_TTF_BC6HU_RGB = 31,
+		KTX_TTF_BC6HU = 31,
 		KTX_TTF_NOSELECTION = 2147483647,
 
 		/// <summary>
@@ -2251,6 +2339,7 @@ namespace Evergine.Bindings.KTX
 	{
 		KTX_TF_PVRTC_DECODE_TO_NEXT_POW2 = 2,
 		KTX_TF_TRANSCODE_ALPHA_DATA_TO_OPAQUE_FORMATS = 4,
+		KTX_TF_NO_ETC1S_CHROMA_FILTERING = 64,
 		KTX_TF_HIGH_QUALITY = 32,
 	}
 

@@ -46,7 +46,8 @@ jobs:
           path: tmp/runtimes/*
 
   in-linux:
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: the libraries require the glibc of the runner they are built on.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

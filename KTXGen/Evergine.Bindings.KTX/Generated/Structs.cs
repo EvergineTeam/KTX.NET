@@ -306,7 +306,7 @@ namespace Evergine.Bindings.KTX
 	public unsafe struct ktxBasisParams
 	{
 		public UInt32 structSize;
-		public byte uastc;
+		public UInt32 codec;
 		public byte verbose;
 		public byte noSSE;
 		public UInt32 threadCount;
@@ -314,7 +314,7 @@ namespace Evergine.Bindings.KTX
 		/// <summary>
 		/// ETC1S params 
 		/// </summary>
-		public UInt32 compressionLevel;
+		public UInt32 etc1sCompressionLevel;
 		public UInt32 qualityLevel;
 		public UInt32 maxEndpoints;
 		public float endpointRDOThreshold;
@@ -338,6 +338,12 @@ namespace Evergine.Bindings.KTX
 		public float uastcRDOMaxSmoothBlockStdDev;
 		public byte uastcRDODontFavorSimplerModes;
 		public byte uastcRDONoMultithreading;
+		public UInt32 uastcHDRQuality;
+		public byte uastcHDRUberMode;
+		public byte uastcHDRUltraQuant;
+		public byte uastcHDRFavorAstc;
+		public float uastcHDRLambda;
+		public UInt32 uastcHDRLevel;
 	}
 
 }
