@@ -164,6 +164,8 @@ def build_wasm(EmscriptenSDKPath):
         # libktx never reads JPEG files, so build without setjmp support to link in either mode.
         "-DCMAKE_C_FLAGS=-sSUPPORT_LONGJMP=0",
         "-DCMAKE_CXX_FLAGS=-sSUPPORT_LONGJMP=0",
+        # As on Android: astcenc builds with -Werror, and this clang warns that it does not support its floating point options.
+        "-DASTCENC_WERROR=OFF",
     ]
     if ninjaExePath:
         ninjaExePath_absolute = abspath(ninjaExePath)
