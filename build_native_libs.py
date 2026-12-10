@@ -160,10 +160,10 @@ def build_wasm(EmscriptenSDKPath):
         "-DBUILD_TESTING=OFF",
         "-DKTX_FEATURE_JS=OFF",
         "-DKTX_FEATURE_TESTS=OFF",
-        # The Basis Universal JPEG reader uses setjmp, which apps link in the mode of their own exception handling.
-        # libktx never reads JPEG files, so build without setjmp support to link in either mode.
-        "-DCMAKE_C_FLAGS=-sSUPPORT_LONGJMP=0",
-        "-DCMAKE_CXX_FLAGS=-sSUPPORT_LONGJMP=0",
+        # The Basis Universal JPEG reader uses setjmp. .NET 10 links browser-wasm apps with WebAssembly exception
+        # handling, and with it the WebAssembly setjmp, so the library must use the same one.
+        "-DCMAKE_C_FLAGS=-sSUPPORT_LONGJMP=wasm",
+        "-DCMAKE_CXX_FLAGS=-sSUPPORT_LONGJMP=wasm",
         # As on Android: astcenc builds with -Werror, and this clang warns that it does not support its floating point options.
         "-DASTCENC_WERROR=OFF",
     ]
