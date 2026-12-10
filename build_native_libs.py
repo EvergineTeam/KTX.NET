@@ -62,11 +62,14 @@ def build_mac():
         "-B", compilePath,
         "-DCMAKE_BUILD_TYPE=Release",
         "-DBUILD_TESTING=OFF",
+        "-DKTX_FEATURE_TESTS=OFF",
+        # libktx 5 defaults to macOS 13.3 only because its unit tests use std::filesystem. 12.0 is the minimum of .NET 10.
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0",
     ]
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
         return
-    
+
     build_cmd = ["cmake", "--build", compilePath, ]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
