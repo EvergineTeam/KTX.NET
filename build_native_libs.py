@@ -37,12 +37,12 @@ def build_windows(arch):
     ]
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     build_cmd = ["cmake", "--build", compilePath, "--config", "Release",]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     archStr = archTransltionStr[arch]
 
@@ -68,12 +68,12 @@ def build_mac():
     ]
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     build_cmd = ["cmake", "--build", compilePath, ]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     srcPath = os.path.join(compilePath, "Release/libktx.dylib")
     dstPath = f"{outputRelPath}/osx-{arch}/native/ktx.dylib"
@@ -92,7 +92,7 @@ def build_ios_arm64(ios_platform):
     }[ios_platform]
     if not ios_platform in ios_platforms.keys():
         print(f"Invalid iOS platform({ios_platform}). Valid values are {ios_platforms.keys()}")
-        return
+        sys.exit(1)
     runtimesFolderName = ios_platforms[ios_platform]
 
     print(f"Building for {runtimesFolderName} ...\n")
@@ -121,12 +121,12 @@ def build_ios_arm64(ios_platform):
     print(cmake_cmd)
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     build_cmd = ["cmake", "--build", compilePath, "--config", "Release"]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     # copy to OUT folder
     # libktx 5 builds the static library as ktx.framework/ktx under lib/, earlier versions as libktx.a.
@@ -173,12 +173,12 @@ def build_wasm(EmscriptenSDKPath):
         
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     build_cmd = ["cmake", "--build", compilePath]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     srcPath = abspath(built_lib_path(compilePath, "libktx.a"))
     dstPath = rel_path(f"{outputRelPath}/browser-wasm/native/ktx.a")
@@ -214,12 +214,12 @@ def build_android(AndroidNDKPath, abi, abiFolder):
 
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     build_cmd = ["cmake", "--build", compilePath]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
 
     builtLib = built_lib_path(compilePath, "libktx.so")
     llvm_strip = abspath(os.path.join(AndroidNDKPath, "toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-strip"))
@@ -229,7 +229,7 @@ def build_android(AndroidNDKPath, abi, abiFolder):
     ]
     result = subprocess.run(strip_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     srcPath = abspath(builtLib)
     dstPath = rel_path(f"{outputRelPath}/android-{abiFolder}/native/ktx.so")
@@ -257,12 +257,12 @@ def build_linux(arch):
 
     result = subprocess.run(cmake_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     build_cmd = ["cmake", "--build", compilePath, "--config", "Release",]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
-        return
+        sys.exit(result.returncode)
     
     archStr = archTransltionStr[arch]
 
@@ -286,7 +286,6 @@ outputRelPath = args.output_path if args.output_path else outputRelPath
 
 if os.name == 'nt':
     if args.windows:
-        build_windows("Win32")
         build_windows("x64")
 elif platform.system() == 'Darwin':
     build_mac()
@@ -312,5 +311,4 @@ if args.android_ndk:
         os.environ["PATH"] = f"{java_path};{os.environ['PATH']}"
     build_android(args.android_ndk, "arm64-v8a", "arm64")
     build_android(args.android_ndk, "armeabi-v7a", "arm")
-    build_android(args.android_ndk, "x86", "x86")
     build_android(args.android_ndk, "x86_64", "x64")
