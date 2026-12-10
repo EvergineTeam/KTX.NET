@@ -121,7 +121,10 @@ def build_ios_arm64(ios_platform):
         return
 
     # copy to OUT folder
-    srcPath = os.path.join(compilePath, build_output_folder, "libktx.a")
+    # libktx 5 builds the static library as ktx.framework/ktx under lib/, earlier versions as libktx.a.
+    srcPath = os.path.join(compilePath, "lib", build_output_folder, "ktx.framework", "ktx")
+    if not os.path.exists(srcPath):
+        srcPath = os.path.join(compilePath, build_output_folder, "libktx.a")
     dstPath = rel_path(f"{outputRelPath}/{runtimesFolderName}/native/ktx.a")
     os.makedirs(os.path.dirname(dstPath), exist_ok=True)
     shutil.copy2(srcPath, dstPath)
