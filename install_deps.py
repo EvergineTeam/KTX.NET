@@ -59,7 +59,9 @@ def install_deps_emscripten():
     # Run Emscripten commands
     emsdk_bat = tmp_path("emsdk/emsdk.bat")
     os.system(f"{emsdk_bat} update")
-    emsdk_version = "3.1.64"
+    # The version .NET 10 links browser-wasm apps with: objects from a newer Emscripten may reference runtime
+    # functions it does not have.
+    emsdk_version = "3.1.56"
     os.system(f"{emsdk_bat} install {emsdk_version}")
     os.system(f"{emsdk_bat} activate {emsdk_version}")
 

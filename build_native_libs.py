@@ -157,6 +157,10 @@ def build_wasm(EmscriptenSDKPath):
         "-DBUILD_TESTING=OFF",
         "-DKTX_FEATURE_JS=OFF",
         "-DKTX_FEATURE_TESTS=OFF",
+        # The Basis Universal JPEG reader uses setjmp, which apps link in the mode of their own exception handling.
+        # libktx never reads JPEG files, so build without setjmp support to link in either mode.
+        "-DCMAKE_C_FLAGS=-sSUPPORT_LONGJMP=0",
+        "-DCMAKE_CXX_FLAGS=-sSUPPORT_LONGJMP=0",
     ]
     if ninjaExePath:
         ninjaExePath_absolute = abspath(ninjaExePath)
