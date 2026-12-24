@@ -70,6 +70,33 @@ namespace Evergine.Bindings.KTX
 	/// @
 	/// ~English
 	/// 
+	/// </summary>
+	[StructLayout(LayoutKind.Sequential)]
+	public unsafe struct ktxTexture_vtbl
+	{
+		public IntPtr Destroy;
+		public IntPtr GetImageOffset;
+		public IntPtr GetDataSizeUncompressed;
+		public IntPtr GetImageSize;
+		public IntPtr GetLevelSize;
+		public IntPtr IterateLevels;
+		public IntPtr IterateLoadLevelFaces;
+		public IntPtr NeedsTranscoding;
+		public IntPtr LoadImageData;
+		public IntPtr SetImageFromMemory;
+		public IntPtr SetImageFromStdioStream;
+		public IntPtr WriteToStdioStream;
+		public IntPtr WriteToNamedFile;
+		public IntPtr WriteToMemory;
+		public IntPtr WriteToStream;
+	}
+
+	/// <summary>
+	/// 
+	/// 
+	/// @
+	/// ~English
+	/// 
 	/// ktxTextures should be created only by one of the ktxTexture_Create*
 	/// functions and these fields should be considered read-only.
 	/// </summary>

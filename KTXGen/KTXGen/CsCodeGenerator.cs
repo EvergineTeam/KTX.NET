@@ -183,7 +183,7 @@ namespace KTXGen
                     foreach (var member in structure.Fields)
                     {
                         Helpers.PrintComments(file, member.Comment, "\t\t", true);
-                        string type = Helpers.ConvertToCSharpType(member.Type);
+                        string type = member.Type.GetCanonicalType() is CppPointerType { ElementType: CppFunctionType } ? "IntPtr" : Helpers.ConvertToCSharpType(member.Type);
                         type = Helpers.ShowAsMarshalType(type, Helpers.Family.field);
                         // Check if this is an array
                         if (member.Type is CppArrayType)
