@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- KTXPackageVersion builds against a packed Evergine.Bindings.KTX instead of the project,
+       which is how the CD tests the package it is about to publish. -->
+  <ItemGroup Condition="'$(KTXPackageVersion)' == ''">
+    <ProjectReference Include="..\..\Evergine.Bindings.KTX\Evergine.Bindings.KTX.csproj" />
+    <None Include="..\..\Evergine.Bindings.KTX\runtimes\$(NETCoreSdkRuntimeIdentifier)\native\*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(KTXPackageVersion)' != ''">
+    <PackageReference Include="Evergine.Bindings.KTX" Version="$(KTXPackageVersion)" />
+  </ItemGroup>
+
+</Project>

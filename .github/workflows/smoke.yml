@@ -1,0 +1,82 @@
+name: Smoke
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      from-package:
+        description: "Test this run's nuget-packages artifact instead of the projects"
+        required: false
+        type: boolean
+        default: false
+
+# Building the binding proves the C# is well-formed. These two apps are what consume
+# it the way a user does: one calls into the native library, the other links it.
+jobs:
+  # Creates a texture, writes it to memory and reads it back, through the vtable the
+  # texture carries. A struct that no longer matches the library crashes here.
+  round-trip:
+    strategy:
+      fail-fast: false
+      matrix:
+        # win-x64, linux-x64 and osx-arm64. Not ubuntu-latest: the Linux library
+        # requires the glibc of the runner it was built on.
+        os: [windows-latest, ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/download-artifact@v4
+        if: inputs.from-package
+        with:
+          name: nuget-packages
+          path: nupkgs
+      - name: Choose the package or the project
+        shell: pwsh
+        run: |
+          if ('${{ inputs.from-package }}' -eq 'true') {
+            $pkg = Get-ChildItem nupkgs -Recurse -Filter 'Evergine.Bindings.KTX.*.nupkg' | Where-Object Name -NotLike '*.symbols.nupkg' | Select-Object -First 1
+            $version = $pkg.BaseName.Substring('Evergine.Bindings.KTX.'.Length)
+            "SOURCE=-p:KTXPackageVersion=$version -p:RestoreAdditionalProjectSources=$($pkg.DirectoryName)" >> $env:GITHUB_ENV
+          } else {
+            # The binding also targets iOS, whose workload does not exist on every runner.
+            "SOURCE=-p:TargetFrameworks=net11.0" >> $env:GITHUB_ENV
+          }
+
+      - run: dotnet run --project KTXGen/Tests/RoundTrip/RoundTrip.csproj -c Release $SOURCE
+        shell: bash
+
+  # The static library has to link into an app with the Emscripten the .NET SDK ships,
+  # and only an app answers that.
+  wasm-link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet workload install wasm-tools
+
+      - uses: actions/download-artifact@v4
+        if: inputs.from-package
+        with:
+          name: nuget-packages
+          path: nupkgs
+      - name: Choose the package or the project
+        shell: pwsh
+        run: |
+          if ('${{ inputs.from-package }}' -eq 'true') {
+            $pkg = Get-ChildItem nupkgs -Recurse -Filter 'Evergine.Bindings.KTX.*.nupkg' | Where-Object Name -NotLike '*.symbols.nupkg' | Select-Object -First 1
+            $version = $pkg.BaseName.Substring('Evergine.Bindings.KTX.'.Length)
+            "SOURCE=-p:KTXPackageVersion=$version -p:RestoreAdditionalProjectSources=$($pkg.DirectoryName)" >> $env:GITHUB_ENV
+          } else {
+            "SOURCE=-p:TargetFrameworks=net11.0" >> $env:GITHUB_ENV
+          }
+
+      # Untrimmed, so every P/Invoke of the binding reaches the linker, which fails on
+      # an undefined symbol.
+      - name: Link every function
+        run: dotnet publish KTXGen/Tests/WasmLink/WasmLink.csproj -c Release -o out -p:PublishTrimmed=false $SOURCE
