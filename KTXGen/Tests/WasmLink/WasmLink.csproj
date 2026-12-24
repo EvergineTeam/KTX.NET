@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WasmBuildNative>true</WasmBuildNative>
+  </PropertyGroup>
+
+  <!-- KTXPackageVersion builds against a packed Evergine.Bindings.KTX instead of the project,
+       which is how the CD tests the package it is about to publish. -->
+  <ItemGroup Condition="'$(KTXPackageVersion)' == ''">
+    <ProjectReference Include="..\..\Evergine.Bindings.KTX\Evergine.Bindings.KTX.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(KTXPackageVersion)' != ''">
+    <PackageReference Include="Evergine.Bindings.KTX" Version="$(KTXPackageVersion)" />
+  </ItemGroup>
+
+  <Import Project="..\..\Evergine.Bindings.KTX\buildTransitive\Evergine.Bindings.KTX.targets" Condition="'$(KTXPackageVersion)' == ''" />
+
+</Project>
