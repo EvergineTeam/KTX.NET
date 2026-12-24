@@ -1,17 +1,51 @@
 name: Build native libs
 
 on:
-  workflow_dispatch:  # Allow manual triggering of the workflow
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      submodule-heads:
+        description: >-
+          JSON object of submodule path to the SHA to build, as produced by the
+          toolbox's resolve step.
+
+          Without it this job builds whatever the recorded pointer says -- and when the
+          caller is about to bump it, that is the old one, so the libraries belong to the
+          revision being replaced.
+        required: false
+        type: string
+        default: ''
+
+# Each job stages its libraries at the path they occupy in the repository, so whoever
+# consumes the artifacts unpacks them over the working tree and is done.
+env:
+  STAGED_RUNTIMES: staged/KTXGen/Evergine.Bindings.KTX/runtimes
 
 jobs:
-    
+
   in-windows:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
-          submodules: recursive  # Ensure submodules are checked out
+          submodules: true
+
+      - name: Check out the submodule revision being built
+        if: inputs.submodule-heads != ''
+        shell: bash
+        env:
+          HEADS: ${{ inputs.submodule-heads }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, subprocess
+          for path, sha in json.loads(os.environ["HEADS"]).items():
+              print(f"{path} -> {sha}")
+              subprocess.run(["git", "fetch", "--depth", "1", "origin", sha], cwd=path, check=True)
+              subprocess.run(["git", "checkout", "--detach", sha], cwd=path, check=True)
+          PY
+          git submodule status
 
       - name: Install Dependencies
         shell: pwsh
@@ -19,40 +53,76 @@ jobs:
 
       - name: Build project
         shell: pwsh
-        run: python3 -u build_native_libs.py --output_path tmp/runtimes --windows --emscripten_sdk=tmp/emsdk --ninja_path=tmp/ninja.exe --android_ndk=tmp/android_sdk/ndk/28.2.13676358
+        run: python3 -u build_native_libs.py --output_path $env:STAGED_RUNTIMES --windows --emscripten_sdk=tmp/emsdk --ninja_path=tmp/ninja.exe --android_ndk=tmp/android_sdk/ndk/28.2.13676358
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: windows_wasm_android
-          path: tmp/runtimes/*
+          name: ktx-natives-windows-wasm-android
+          path: staged/
+          # Not `warn`. A job that produced no library must stop the run: the CD would
+          # commit the absence and publish it.
+          if-no-files-found: error
 
   in-mac-arm64:
     runs-on: macos-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
-          submodules: recursive  # Ensure submodules are checked out
+          submodules: true
+
+      - name: Check out the submodule revision being built
+        if: inputs.submodule-heads != ''
+        shell: bash
+        env:
+          HEADS: ${{ inputs.submodule-heads }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess
+          for path, sha in json.loads(os.environ["HEADS"]).items():
+              print(f"{path} -> {sha}")
+              subprocess.run(["git", "fetch", "--depth", "1", "origin", sha], cwd=path, check=True)
+              subprocess.run(["git", "checkout", "--detach", sha], cwd=path, check=True)
+          PY
+          git submodule status
 
       - name: Build project
         shell: pwsh
-        run: python3 -u build_native_libs.py --output_path tmp/runtimes --ios
+        run: python3 -u build_native_libs.py --output_path $env:STAGED_RUNTIMES --ios
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: mac_iosarm64
-          path: tmp/runtimes/*
+          name: ktx-natives-mac-ios
+          path: staged/
+          if-no-files-found: error
 
   in-linux:
     # Not ubuntu-latest: the libraries require the glibc of the runner they are built on.
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
-          submodules: recursive  # Ensure submodules are checked out
+          submodules: true
+
+      - name: Check out the submodule revision being built
+        if: inputs.submodule-heads != ''
+        shell: bash
+        env:
+          HEADS: ${{ inputs.submodule-heads }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess
+          for path, sha in json.loads(os.environ["HEADS"]).items():
+              print(f"{path} -> {sha}")
+              subprocess.run(["git", "fetch", "--depth", "1", "origin", sha], cwd=path, check=True)
+              subprocess.run(["git", "checkout", "--detach", sha], cwd=path, check=True)
+          PY
+          git submodule status
 
       - name: Setup Ninja
         uses: ashutoshvarma/setup-ninja@v1.1
@@ -62,11 +132,11 @@ jobs:
 
       - name: Build project
         shell: bash
-        run: python3 -u build_native_libs.py --output_path tmp/runtimes
+        run: python3 -u build_native_libs.py --output_path "$STAGED_RUNTIMES"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: linux
-          path: tmp/runtimes/*
-          if-no-files-found: warn # 'warn' or 'ignore' or 'error'
+          name: ktx-natives-linux
+          path: staged/
+          if-no-files-found: error

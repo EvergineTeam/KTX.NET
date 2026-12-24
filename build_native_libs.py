@@ -160,7 +160,7 @@ def build_wasm(EmscriptenSDKPath):
         "-DBUILD_TESTING=OFF",
         "-DKTX_FEATURE_JS=OFF",
         "-DKTX_FEATURE_TESTS=OFF",
-        # The Basis Universal JPEG reader uses setjmp. .NET 10 links browser-wasm apps with WebAssembly exception
+        # The Basis Universal JPEG reader of libktx 5 uses setjmp. .NET links browser-wasm apps with WebAssembly exception
         # handling, and with it the WebAssembly setjmp, so the library must use the same one.
         "-DCMAKE_C_FLAGS=-sSUPPORT_LONGJMP=wasm",
         "-DCMAKE_CXX_FLAGS=-sSUPPORT_LONGJMP=wasm",
@@ -175,15 +175,33 @@ def build_wasm(EmscriptenSDKPath):
     if result.returncode != 0:
         sys.exit(result.returncode)
 
-    build_cmd = ["cmake", "--build", compilePath]
+    # Only the library: libktx 4 has no option to leave out its JavaScript bindings, which need C++17 with this Emscripten.
+    build_cmd = ["cmake", "--build", compilePath, "--target", "ktx"]
     result = subprocess.run(build_cmd)
     if result.returncode != 0:
         sys.exit(result.returncode)
-    
+
     srcPath = abspath(built_lib_path(compilePath, "libktx.a"))
     dstPath = rel_path(f"{outputRelPath}/browser-wasm/native/ktx.a")
     os.makedirs(os.path.dirname(dstPath), exist_ok=True)
     shutil.copy2(srcPath, dstPath)
+
+    # libktx 4 leaves astcenc in an archive of its own, and .NET links ktx.a into the app with nothing beside it.
+    astcencPath = os.path.join(compilePath, "external", "astc-encoder", "Source", "libastcenc-none-static.a")
+    if os.path.exists(astcencPath):
+        result = subprocess.run([abspath(f"{EmscriptenSDKPath}/upstream/bin/llvm-ar"), "qL", dstPath, astcencPath])
+        if result.returncode != 0:
+            sys.exit(result.returncode)
+
+    # Whatever the archive leaves undefined is missing in the browser, and with no entry point nothing is live,
+    # so the linker has to be told to keep every section. Linked as .NET links: with WebAssembly exception handling.
+    result = subprocess.run([
+        abspath(f"{EmscriptenSDKPath}/upstream/emscripten/emcc"),
+        "-Wl,--whole-archive", dstPath, "-Wl,--no-whole-archive", "-Wl,--no-gc-sections",
+        "-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm", "--no-entry", "-o", os.path.join(compilePath, "link-check.js"),
+    ])
+    if result.returncode != 0:
+        sys.exit(result.returncode)
 
 # --- Android ---
 def build_android(AndroidNDKPath, abi, abiFolder):
