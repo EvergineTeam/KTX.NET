@@ -1,0 +1,25 @@
+# Measures what a pull request does to the public contract of a package that ships ten
+# native libraries: which public symbols moved, whether every P/Invoke still resolves in
+# each library, and whether each library matches the architecture its RID promises.
+#
+# auto-merge stays off until the pipeline that produces these pull requests has run a
+# few times.
+
+name: API Gate
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  api:
+    uses: EvergineTeam/Evergine.Bindings/.github/workflows/binding-api-gate.yml@v1
+    with:
+      binding-project: "KTXGen/Evergine.Bindings.KTX/Evergine.Bindings.KTX.csproj"
+      dotnet-version: "11.x"
+      # The binding also targets iOS, and only this runner carries that workload.
+      runner-os: windows-latest
+      auto-merge: false
+      native-coherence: true
+      # The freshness check compares the copied header against the submodule it came from.
+      coherence-submodules: 'true'

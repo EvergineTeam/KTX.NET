@@ -1,11 +1,11 @@
 # Binding manifest — see https://github.com/EvergineTeam/Evergine.Bindings
 # Schema: https://github.com/EvergineTeam/Evergine.Bindings/blob/main/binding.schema.json
-toolbox: 1.0.0
+toolbox: 1.37.0
 
 package:
   id: Evergine.Bindings.KTX
   project: KTXGen/Evergine.Bindings.KTX/Evergine.Bindings.KTX.csproj
-  target-framework: net10.0
+  target-framework: net11.0
   runtime-identifier: win-x64
 
 upstream:
@@ -13,10 +13,29 @@ upstream:
   language: c
   project: https://github.com/KhronosGroup/KTX-Software
   version-from: git-release
+
+  release:
+    repo: KhronosGroup/KTX-Software
+    # Stable only. A release candidate of libktx can still change the layout of the files
+    # it writes, and what this package encodes ends up stored in somebody's assets.
+    track: stable
+    current: v4.4.2
+
+  # The header and the ten native libraries move as one: the CD builds the libraries from
+  # the revision it is about to commit and regenerates from the same checkout.
+  bump: together
+
   sources:
     - repo: KhronosGroup/KTX-Software
-      path: KTX-Software          # submodule mount point; header is lib/include/ktx.h
+      path: KTX-Software
       format: c-header
+      # The generator reads these copies, so they come out of the submodule the libraries
+      # are built from rather than being refreshed by hand.
+      exports:
+        - from: include/ktx.h
+          to: KTXGen/KTXGen/Headers/ktx.h
+        - from: include/KHR/khr_df.h
+          to: KTXGen/KTXGen/Headers/KHR/khr_df.h
 
 generator:
   project: KTXGen/KTXGen/KTXGen.csproj
@@ -24,14 +43,31 @@ generator:
   output:
     - KTXGen/Evergine.Bindings.KTX/Generated
 
-# NOTE — this is the tightest coupling in the fleet between the header and a binary.
+# NOTE — this package ships native libraries for ten platforms under
+# KTXGen/Evergine.Bindings.KTX/runtimes, all built from the submodule by
+# build_native_libs.py.
 #
-# The repository builds the native libraries from the submodule itself: build_native_libs.py,
-# install_deps.py, cmake/ and a dedicated "Build native libs" workflow, shipping the result
-# under Evergine.Bindings.KTX/runtimes. Moving the submodule pointer without rebuilding and
-# republishing those natives produces a managed layer that does not match the loaded binary
-# -- memory corruption at runtime, not a build error.
+# Three things about this repository are not obvious:
 #
-# So: binding-updater may report that a newer KTX-Software release exists, but a pointer
-# bump is always a separate pull request labelled needs-human-review, and it is not
-# proposable until the native build is green.
+# 1. The submodule sits on v4.4.2 plus one commit of ours, which exports five functions
+#    the hand-written helpers in Functions.cs call. It lives on the `evergine-4.4.2` branch
+#    of EvergineTeam/KTX-Software, which is why .gitmodules points there. Upstream merged
+#    the same change after v4.4.2 (KhronosGroup/KTX-Software#1197), so the first stable
+#    release that carries it is on upstream itself: when the CD moves to it, point
+#    .gitmodules back at KhronosGroup.
+#
+#    A 4.4.x release would not carry it: the CD would move to pure upstream, and the
+#    WebAssembly link in smoke.yml would fail on the five missing symbols before anything
+#    is published. Rebase the branch onto that release then.
+#
+# 2. Functions.cs calls through ktxTexture_vtbl, which the generator emits from ktx.h so
+#    its slots follow the library's: libktx 5 adds two. The helpers themselves are written
+#    by hand, and the round-trip test in KTXGen/Tests/RoundTrip is what exercises them
+#    against the shipped libraries.
+#
+# 3. The WebAssembly library must be built with the Emscripten the .NET SDK links with,
+#    6.0.2 for .NET 11. Do not raise it past what dotnet/emsdk pins.
+#
+# 4. libktx 5 moves the headers to lib/include, so the exports above will not be found
+#    and the CD will stop when v5.0.0 ships. That stop is wanted: moving to libktx 5 is
+#    its own piece of work, started on the feature/libktx-5 branch.

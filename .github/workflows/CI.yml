@@ -1,8 +1,3 @@
-# Binding CI - Simple Template
-
-# This template is for .NET bindings.
-# Copy this file to your repository as `.github/workflows/CI.yml` and customize the inputs below.
-
 name: CI
 
 on:
@@ -22,20 +17,25 @@ jobs:
   ci:
     uses: EvergineTeam/Evergine.Bindings/.github/workflows/binding-common-ci.yml@v1
     with:
-      generator-project: "KTXGen/KTXGen/KTXGen.csproj"  # Path to your generator .csproj
-      generator-name: "KTX"                # Name of your generator executable
-      binding-project: "KTXGen/Evergine.Bindings.KTX/Evergine.Bindings.KTX.csproj" # Path to your binding .csproj
-      target-framework: "net10.0"                   # Target framework for generator/binding
-      runtime-identifier: "win-x64"              # Runtime identifier (win-x64, linux-x64, etc.)
-      version-suffix: "rolling"                    # Add preview suffix to packages
-      build-configuration: "Release"               # Build configuration (Release, Debug, etc.)
-      restore-workloads: true                     # Restore .NET workloads
-      nuget-artifacts: ${{ inputs.publish-artifacts || false }}  # Upload NuGets as workflow artifacts
-      revision: ${{ github.run_number }}           # Revision for date-based version (bindings style). Use with bindings.
-      runner-os: windows-latest                # Runner OS (windows-latest, ubuntu-latest, etc.)
+      generator-project: "KTXGen/KTXGen/KTXGen.csproj"
+      generator-name: "KTX"
+      binding-project: "KTXGen/Evergine.Bindings.KTX/Evergine.Bindings.KTX.csproj"
+      target-framework: "net11.0"
+      runtime-identifier: "win-x64"
+      version-suffix: "rolling"
+      build-configuration: "Release"
+      restore-workloads: true
+      nuget-artifacts: ${{ inputs.publish-artifacts || false }}
+      revision: ${{ github.run_number }}
+      runner-os: windows-latest
 
-# Tips:
-# - For direct version (add-ons style):
-#   version: "3.4.22.288-local"
-# - For date-based version (bindings style):
-#   revision: ""  # Uses github.run_number or custom logic
+  # The header the generator reads is a copy of the one in the submodule, and the ten
+  # libraries are compiled from that same submodule. If either falls behind, the managed
+  # layer describes one revision while the binaries are another, and both still build.
+  coherence:
+    uses: EvergineTeam/Evergine.Bindings/.github/workflows/binding-native-coherence.yml@v1
+    with:
+      checkout-submodules: 'true'
+
+  smoke:
+    uses: ./.github/workflows/smoke.yml
